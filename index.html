@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Nemunas River plume viewer</title>
+<meta name="description" content="Satellite maps of the Nemunas River plume in the Curonian Lagoon on 171 dates, 2017–2026, with turbidity, plume size and wind.">
+<meta property="og:title" content="Nemunas River plume viewer">
+<meta property="og:description" content="Satellite maps of the Nemunas River plume in the Curonian Lagoon on 171 dates, 2017–2026, with turbidity, plume size and wind.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans-latin-wght-normal.woff2) format("woff2");unicode-range:U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2191, U+2193, U+2212}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+20, U+A0, U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-15B, U+15E-161, U+164-165, U+16A-17E, U+1CD-1CE, U+218-21B, U+237, U+2C7, U+2DD, U+300-304, U+306-308, U+30A-30C, U+326-328, U+1E80-1E85, U+1E9E, U+1EF2-1EF3}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10201f);--ink:light-dark(#10211f,#e9f1ee);--soft:light-dark(#53645f,#a3b6b0);--line:light-dark(#d5ddd9,#2c403d);--land:light-dark(#dbe3dc,#1b2e2b);--gap:light-dark(#aab4b1,#4b5b58);--hot:light-dark(#c4006a,#ff62b0);--fill:light-dark(#eef3f0,#192c2a);--turbid:light-dark(#8a5a1c,#d9a25a);--clear:light-dark(#0f7f8c,#4cc3cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:20px;line-height:1.2;margin:0}h2{font-size:17px;line-height:1.3;margin:0 0 8px}p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,input[type=date]{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 14px;cursor:pointer}
+button:hover{background:var(--fill)}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 20px}
+header h1{flex:1 1 200px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px;padding:0 12px}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+#intro{padding:0 20px 12px;max-width:110ch;font-size:15px;line-height:1.45}
+#note{padding:10px 20px;background:var(--hot);color:light-dark(#fff,#21000f);font-weight:500}#note:empty{display:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px}
+#maps{display:flex;gap:2px;background:var(--bg);height:max(560px,calc(100vh - 210px));position:relative}
+.map{flex:1;position:relative;background:var(--land);overflow:hidden}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.map b{position:absolute;z-index:1;left:12px;top:10px;font-size:14px;font-weight:600;background:var(--bg);padding:3px 9px;border-radius:6px;pointer-events:none}
+#zoom{position:absolute;right:12px;top:10px;display:grid;gap:4px}#zoom button{width:44px;padding:0;font-size:18px}
+#read{position:absolute;right:12px;bottom:12px;background:var(--bg);padding:5px 10px;border-radius:6px;font-size:14px;pointer-events:none}#read:empty{display:none}
+#load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px}#load:empty{display:none}
+aside{padding:4px 20px 20px;overflow:auto;max-height:max(560px,calc(100vh - 210px))}
+aside section{padding:16px 0;border-top:1px solid var(--line)}aside section:first-child{border:0;padding-top:8px}
+#say{font-size:18px;line-height:1.35;font-weight:600;white-space:pre-line}
+.sub{color:var(--soft);font-size:14px;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:5px 0;text-align:right;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--soft)}td:first-child,th:first-child{text-align:left;color:var(--soft)}tr+tr td{border-top:1px solid var(--line)}
+td{font-weight:600;white-space:nowrap}td:first-child{font-weight:400;white-space:normal}td+td{padding-left:6px}#met table{font-size:14px}
+.wind{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center}.wind svg{display:block;width:100%}
+.big{font-size:26px;font-weight:700;line-height:1.1}
+label{display:block;font-size:15px}label output{float:right;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--hot);margin:0 0 6px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;height:20px;accent-color:var(--hot)}
+#ramp{height:12px;border-radius:3px}.ticks{position:relative;height:20px;font-size:13px;color:var(--soft)}.ticks span{position:absolute;transform:translateX(-50%)}
+footer{padding:18px 20px 32px;border-top:1px solid var(--line)}
+#year{width:100%;display:block;cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin:4px 0 10px}.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.about{max-width:70ch;margin-top:18px;font-size:15px}.about summary{cursor:pointer;font-weight:600;min-height:32px}.about p{margin-top:8px}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}#maps{height:min(78vh,760px)}aside{max-height:none}}
+@media(max-width:600px){header,aside,footer,#note,#intro{padding-left:16px;padding-right:16px}}
+</style></head><body>
+<header><h1>Nemunas River plume in the Curonian Lagoon</h1>
+<div class="row"><button id="prev" aria-label="Previous scene">‹ Earlier</button><input type="date" id="day" aria-label="Date" min="2017-03-01"><button id="next" aria-label="Next scene">Later ›</button></div>
+<div class="seg" id="view" role="group" aria-label="Map view"><button data-v="both">Both</button><button data-v="colour">Colour</button><button data-v="turb">Turbidity</button></div></header>
+<p id="intro">The Nemunas is the main river entering the Curonian Lagoon. Its water usually looks clearer than the lagoon, and sometimes more turbid. Pick a date to see how far it spread: the pink line is the edge of the river plume. There are 171 clear satellite images from 2017 to 2026. On 118 of them the river mouths and the lagoon are clear enough of cloud to outline a plume: 85 show a distinct clearer plume and 2 a turbid one.</p>
+<div id="note" role="status"></div>
+<main><div id="maps">
+<div class="map" id="mc"><b>Satellite colour</b><canvas></canvas></div>
+<div class="map" id="mt"><b>Turbidity from colour</b><canvas></canvas></div>
+<div id="zoom"><button data-z="1.5" aria-label="Zoom in">+</button><button data-z="0.667" aria-label="Zoom out">−</button><button data-z="0" aria-label="Show whole area">⤢</button></div>
+<div id="read"></div><div id="load">Loading…</div></div>
+<aside>
+<section><p id="say">Loading scenes</p><p class="sub" id="sub"></p></section>
+<section><h2>Turbidity (FNU, approximate)</h2><div id="ramp"></div><div class="ticks" id="ticks"></div><p class="sub" style="margin:2px 0 0"><i style="display:inline-block;width:12px;height:12px;background:var(--gap);margin-right:6px;vertical-align:-1px"></i>Cloud, cloud shadow, shore or no data</p></section>
+<section><h2>Plume</h2><div id="met"></div><p class="sub" id="warn"></p></section>
+<section><h2>Wind before the image</h2><div id="wind"></div></section>
+<section><h2>Plume rule</h2>
+<label for="fc">Nemunas, clearer: northern background <output id="ofc"></output></label><input type="range" id="fc" min="1.05" max="2.5" step="0.01">
+<label for="ft">Nemunas, turbid: northern background <output id="oft"></output></label><input type="range" id="ft" min="1.05" max="2.5" step="0.01">
+<div class="row" style="margin:6px 0"><span style="font-size:15px">Nemunas water</span><div class="seg" id="kind" role="group" aria-label="Nemunas plume type"><button data-v="auto">Auto</button><button data-v="clear">Clearer</button><button data-v="turbid">Turbid</button></div></div>
+<label class="check"><input type="checkbox" id="ghost"> Show previous scene’s outline (white)</label>
+<button id="reset">Reset rule</button></section>
+</aside></main>
+<footer><h2>All dates: pick a dot</h2><div class="key" id="key"></div><svg id="year" role="img" aria-label="Calendar of all scenes by year"></svg>
+<details class="about"><summary>How to read this</summary>
+<p><b>Turbidity</b> is cloudiness of the water, in FNU. It is calculated from the brightness of the red band in Sentinel-2 images (Nechad formula, Sen2Cor correction). Treat the numbers as rough: differences within one image are more reliable than differences between dates.</p>
+<p><b>The plume</b> is water connected to one of the three northern river mouths (Atmata, Pakalnė, Skirvytė) that clearly differs from the background. The background is the typical turbidity of the northern lagoon, north of 55.20° N and more than 15 km from every river mouth. A clear plume has at most the background divided by 1.37, and a turbid plume at least 1.30 times the background. The limits come from the data: on a typical date, about 10% of the background water is that clear and about 10% that turbid.</p>
+<p><b>The dashed line</b> at 55.20° N is the boundary between the clearer northern lagoon and the more turbid southern lagoon. The plume is measured only north of it, because the limits come from northern water. Of the 85 clear plumes, 40 are cut at this line.</p>
+<p><b>Low contrast</b> means the water at the mouths does not itself pass the limit, so the outline is uncertain. Those 29 dates are drawn here but not counted in the 85 and 2.</p>
+<p><b>The Gilija</b> (Matrosovka) mouth is marked, but its plume is not analysed, because it belongs to the separate, more lake-like southern part of the lagoon.</p>
+<p><b>Areas and distances</b> come from the full-resolution (20 m) maps. If you change the plume rule, they are recalculated here on a 40 m grid, which on a few dates changes the area a lot. Distance is measured from the nearest of the three mouths, whose positions were read from the images. Outlines under 0.5 km² are not counted as plumes.</p>
+<p><b>Clouds</b> and their shadows are removed. Shadows of very thin or off-map clouds can remain, and haze and algal blooms can look like a plume, so compare with the colour image. A date is used only if at least 60% of the water within 5 km of the mouths and half of the background water is visible.</p>
+<p><b>The images</b> are joined from tiles at 54.95° N and 21.0° E. A small step can remain at a join. The page says so when more than 5% is left inside the lagoon.</p>
+<p><b>Wind</b> is from the ERA5 reanalysis at one grid cell near the river mouths (55.50° N, 21.25° E), for the 48 hours before 10:00 UTC, about when the satellite passes. Arrows point where the wind blows to.</p>
+<p><b>Sources:</b> contains modified Copernicus Sentinel data 2017–2026 and modified Copernicus Climate Change Service information (ERA5). Neither the European Commission nor ECMWF is responsible for any use of it.</p></details></footer>
+<script src="plume.js"></script><script src="app.js"></script></body></html>
