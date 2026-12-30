@@ -1,0 +1,10 @@
+# Rebuilt by the code, or too large
+data/
+reference/station/
+figures/
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+# data/station holds the station measurements, which were lent for this work, and reference/station the results
+# computed from them. Neither is published.

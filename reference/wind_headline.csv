@@ -1,0 +1,10 @@
+plume_type,n,median_area,n_E_SE,median_area_E_SE,median_area_other,variant
+clear,85,85.2,33,122.4,61.3,main
+turbid,2,199.6,0,,199.6,main
+clear,111,57.6,36,117.2,44.7,all
+turbid,5,88.0,1,4.7,123.8,all
+clear,45,52.1,12,84.8,49.4,no_south
+turbid,1,159.6,0,,159.6,no_south
+clear,15,193.2,6,220.1,127.2,strong_contrast
+clear,85,85.2,33,125.7,61.3,unclipped
+turbid,2,319.2,0,,319.2,unclipped

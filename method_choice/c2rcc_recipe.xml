@@ -1,0 +1,49 @@
+<graph id="c2rcc_msi_subset">
+  <version>1.0</version>
+  <!-- L1C SAFE -> 10 m resample -> station-area subset -> C2RCC MSI -> BEAM-DIMAP (the NetCDF4 writer segfaults on Apple Silicon).
+       Run by method_choice/e_run_c2rcc.py; parameters ${...} are passed with -P on the gpt command line. -->
+  <node id="read">
+    <operator>Read</operator>
+    <parameters><file>${input}</file></parameters>
+  </node>
+  <node id="resample">
+    <operator>Resample</operator>
+    <sources><sourceProduct refid="read"/></sources>
+    <parameters>
+      <targetResolution>10</targetResolution>
+      <upsampling>Nearest</upsampling>
+      <downsampling>Mean</downsampling>
+      <flagDownsampling>First</flagDownsampling>
+    </parameters>
+  </node>
+  <node id="subset">
+    <operator>Subset</operator>
+    <sources><sourceProduct refid="resample"/></sources>
+    <parameters>
+      <geoRegion>${region}</geoRegion>
+      <copyMetadata>true</copyMetadata>
+    </parameters>
+  </node>
+  <node id="c2rcc">
+    <operator>c2rcc.msi</operator>
+    <sources><sourceProduct refid="subset"/></sources>
+    <parameters>
+      <netSet>${netSet}</netSet>
+      <salinity>${salinity}</salinity>
+      <temperature>${temperature}</temperature>
+      <outputRtoa>false</outputRtoa>
+      <outputAcReflectance>true</outputAcReflectance>
+      <outputRhown>false</outputRhown>
+      <outputUncertainties>true</outputUncertainties>
+      <outputKd>false</outputKd>
+    </parameters>
+  </node>
+  <node id="write">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="c2rcc"/></sources>
+    <parameters>
+      <file>${output}</file>
+      <formatName>BEAM-DIMAP</formatName>
+    </parameters>
+  </node>
+</graph>
