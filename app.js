@@ -73,7 +73,8 @@ function infer(t, s, full) { // the plumes of one scene under the current rule
     for (let i = 0; i < ed.length; i += 4) { path.moveTo(ed[i], ed[i + 1]); path.lineTo(ed[i + 2], ed[i + 3]); }
     out[k] = {type, thr, path, ...m, low: type === "clear" ? e.mouth > thr : e.mouth < thr};
     if (isDefault() && e.full) Object.assign(out[k], {area: e.area, leaked: e.leaked, low: e.low, path: full[k] || new Path2D(), ...e.full}); // the untouched rule shows the full-resolution values, as in the results
-    out[k].some = out[k].area >= .5; // smaller outlines are not counted as plumes
+    if (isDefault()) out[k].low = e.low;
+    out[k].some = out[k].area >= .5 && !out[k].low; // not a plume if it is tiny or the water at the mouths does not pass the limit itself
   }
   return out;
 }
@@ -151,9 +152,10 @@ function panel() {
   const s = S[cur], q = scene.p, keys = Object.keys(P.SRC), ps = keys.map(k => q[k]), say = [];
   for (const k of keys) { const n = q[k], nm = P.SRC[k].label, m = P.SRC[k].points.length > 1 ? "mouths" : "mouth";
     if (!n) say.push(`${nm}: too much cloud to outline a plume.`);
+    else if (n.low) say.push(`${nm}: no distinct plume. The water at the ${m} does not differ enough from the northern lagoon.`);
     else if (!n.some) say.push(`${nm}: no plume under this rule.`);
     else if (n.leaked) say.push(`${nm}: ${n.type === "clear" ? "clearer" : "turbid"} water fills over half of the whole visible lagoon, so there is no distinct plume.`);
-    else say.push(`${nm}: ${n.type === "clear" ? "clearer" : "more turbid"} water over ${n1(n.area)} km², up to ${n1(n.max)} km from the ${m}${n.low ? " (low contrast)" : ""}.`);
+    else say.push(`${nm}: ${n.type === "clear" ? "clearer" : "more turbid"} water over ${n1(n.area)} km², up to ${n1(n.max)} km from the ${m}.`);
   }
   $("say").textContent = say.join("\n");
   $("sub").textContent = `${fmt(s.date)}, ${s.time} UTC. ${Math.round(s.valid * 100)}% of the northern lagoon visible${s.median != null ? `, typical turbidity about ${n1(s.median)} FNU` : ""}.`;
@@ -161,19 +163,18 @@ function panel() {
   const hd = t.insertRow(); cell(hd, "", "th"); for (const k of keys) cell(hd, P.SRC[k].label, "th");
   const has = f => p => p.some && p.cx ? f(p) : "–";
   row("Type", p => p.some ? p.type === "clear" ? "clearer" : "turbid" : "none");
-  row("Area", p => `${p.some ? n1(p.area) : "0"} km²`);
+  row("Area", p => p.some ? `${n1(p.area)} km²` : "–");
   row("Farthest point", has(p => `${n1(p.max)} km`));
   row("Centre from source", has(p => `${n1(p.dist)} km ${dir(p.bearing)}`));
   row("Long axis", has(p => `${dir(p.axis)}–${dir(p.axis + 180)}`));
   row("Length to width", has(p => p.elong.toFixed(1)));
   row("Edge at", p => `${p.type === "clear" ? "≤" : "≥"} ${p.thr.toFixed(1)} FNU`);
   row("Background", p => ""); keys.forEach((k, i) => t.rows[t.rows.length - 1].cells[i + 1].textContent = q[k] ? s[k].bg.toFixed(1) + " FNU" : "–");
+  row("At the mouths", p => ""); keys.forEach((k, i) => t.rows[t.rows.length - 1].cells[i + 1].textContent = q[k] ? s[k].mouth.toFixed(1) + " FNU" : "–");
   $("met").replaceChildren(t);
   const w = []; const def = isDefault();
   if (def && s.clip && q.nemunas?.some) w.push("The outline is cut at 55.20° N, the southern edge of the map. Similar water continues south of it, but isn’t counted.");
   if (s.seam) w.push("The image is joined from tiles, and a step in turbidity is left at a join inside the lagoon on this date.");
-  const low = keys.filter(k => q[k]?.some && q[k].low).map(name);
-  if (low.length) w.push(`Low contrast at the ${low.join(" and ")} mouth${low.length > 1 || low[0] === "Nemunas" ? "s" : ""}: the water there does not itself pass the limit, so the outline is uncertain${def ? " and is left out of the main results" : ""}.`);
   if (q.nemunas?.some && Math.abs(q.nemunas.max - 40.1) < .2) w.push("The Nemunas plume reaches the north end of the lagoon, so its farthest distance is limited by the shore.");
   if (!def) w.push("Recalculated here on a coarser grid, so values can differ from the full-resolution results: usually by very little, on a few dates by a lot.");
   $("warn").textContent = w.join(" ");
@@ -210,7 +211,7 @@ function calendar() {
   S.forEach((s, i) => {
     const t = s.nemunas.ok ? s.nemunas.mouth >= s.nemunas.bg ? "turbid" : "clear" : "none", on = i === cur;
     if (on) mk("circle", {cx: x(s.date), cy: y(s.date), r: 11, fill: "none", stroke: "var(--hot)", "stroke-width": 3});
-    const c = mk("circle", {cx: x(s.date), cy: y(s.date), r: t !== "none" && s.nemunas.low ? 3 : 5.5, fill: t === "none" ? "var(--bg)" : `var(--${t})`, stroke: t === "none" ? "var(--soft)" : "var(--bg)", "stroke-width": t === "none" ? 2 : 1.5});
+    const c = mk("circle", {cx: x(s.date), cy: y(s.date), r: t !== "none" && s.nemunas.low ? 3 : 5.5, fill: t === "none" ? "var(--bg)" : s.nemunas.low ? "var(--soft)" : `var(--${t})`, stroke: t === "none" ? "var(--soft)" : "var(--bg)", "stroke-width": t === "none" ? 2 : 1.5});
     const ti = document.createElementNS(NS, "title"); ti.textContent = fmt(s.date); c.append(ti);
   });
   el.onclick = e => { const b = el.getBoundingClientRect(), X = e.clientX - b.left, Y = e.clientY - b.top; let m = -1, best = 24; S.forEach((s, i) => { const d = Math.hypot(x(s.date) - X, y(s.date) - Y); if (d < best) { best = d; m = i; } }); if (m >= 0) go(m); };
@@ -286,7 +287,7 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (/^\
 
 $("ramp").style.background = `linear-gradient(90deg,${RAMP.map(c => `rgb(${c})`).join(",")})`;
 $("ticks").innerHTML = [2, 5, 10, 20, 40].map(v => `<span style="left:${pos(v) * 100}%">${v}</span>`).join("");
-$("key").innerHTML = `<span><i style="background:var(--clear)"></i>Nemunas water clearer than the lagoon</span><span><i style="background:var(--turbid)"></i>Nemunas water more turbid</span><span><i style="width:6px;height:6px;background:var(--clear);vertical-align:1px"></i>Small dot: low contrast</span><span><i style="border:2px solid var(--soft)"></i>Too much cloud for the Nemunas</span>`;
+$("key").innerHTML = `<span><i style="background:var(--clear)"></i>Clearer plume</span><span><i style="background:var(--turbid)"></i>Turbid plume</span><span><i style="width:6px;height:6px;background:var(--soft);vertical-align:1px"></i>No distinct plume</span><span><i style="border:2px solid var(--soft)"></i>Too much cloud</span>`;
 
 async function start() {
   try {
