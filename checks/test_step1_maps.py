@@ -47,6 +47,19 @@ def test_only_clear_water_gets_a_value():
     assert values[0, 5] == 246         # red 0.05 = 24.6 FNU, stored times ten
 
 
+def test_ice_is_white_or_called_ice():
+    shape = (10, 10)
+    bands = dict(blue=np.full(shape, .05), green=np.full(shape, .06), infrared=np.full(shape, .03),
+                 swir=np.full(shape, .01), classes=np.full(shape, step1.WATER))
+    water = np.ones(shape, bool)
+    assert step1.ice_share(bands, water) == 0
+    bands["classes"][0] = step1.SNOW_ICE                                     # 10 pixels that Sen2Cor calls ice
+    bands["blue"][1], bands["green"][1], bands["infrared"][1] = .3, .3, .25  # 10 white pixels that it missed
+    bands["green"][2] = .12                                                  # a green bloom is not ice
+    bands["classes"][9] = 9                                                  # 10 cloudy pixels do not count
+    assert step1.ice_share(bands, water) == pytest.approx(20 / 90)
+
+
 # ---------------------------------------------------------------- same result
 def test_tile_overlaps():
     same_table(S.DATA / "tile_overlap.csv", "tile_overlap.csv", ["date", "part"], tolerance=0.00001)

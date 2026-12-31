@@ -25,6 +25,19 @@ def test_cutoffs():
     assert step3.cutoffs(10.0, {"clear": 1.25, "turbid": 1.3}) == pytest.approx({"clear": 8.0, "turbid": 13.0})
 
 
+@pytest.mark.parametrize("sun_zenith, ice_share, lagoon, sea", [
+    (60, 0, True, True), (70, 0.009, True, True), (70.1, 0, False, False), (60, 0.01, False, True)])
+def test_low_sun_and_ice(sun_zenith, ice_share, lagoon, sea):
+    """Low sun rules out every scene, ice only the lagoon."""
+    everywhere = np.ones(geo.SHAPE, bool)
+    conditions = dict(sun_zenith=sun_zenith, ice_share=ice_share)
+    turbidity = np.full(geo.SHAPE, 10.0, np.float32)
+    in_sea = dict(water=everywhere, point=S.STRAIT)
+    in_lagoon = dict(water=everywhere, point=S.NEMUNAS_POINT, background=everywhere)
+    assert step3.is_usable(turbidity, in_lagoon, conditions) == lagoon
+    assert step3.is_usable(turbidity, in_sea, conditions) == sea
+
+
 def test_plume_must_touch_the_source():
     turbidity = np.full((100, 100), 10.0)
     turbidity[40:60, :30] = 4   # touches the source on the left
@@ -60,7 +73,10 @@ def test_one_scene_from_the_included_example(monkeypatch):
         patch.setattr(geo, "water_mask", lambda: water)
         geo.lagoon_and_sea.cache_clear(), geo.nemunas.cache_clear()
         factors = json.loads((S.REFERENCE / "plume_factors.json").read_text())
-        _, rows, _ = step3.measure_scene(("20180408", step3.scene_background("20180408"), factors))
+        scenes = pd.read_csv(S.REFERENCE / "scenes.csv", dtype={"date": str}).set_index("date")
+        conditions = scenes.loc["20180408", ["sun_zenith", "ice_share"]].to_dict()
+        background = step3.scene_background(("20180408", conditions))
+        _, rows, _ = step3.measure_scene(("20180408", background, factors, conditions))
     geo.lagoon_and_sea.cache_clear(), geo.nemunas.cache_clear()
     row = next(r for r in rows if r["is_scene_type"])
     for name in ("thr_fnu", "area_km2", "centroid_dx_km", "centroid_dy_km", "axis_deg", "elongation", "max_dist_km"):

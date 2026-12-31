@@ -10,9 +10,9 @@ The code finds the plume from the three northern mouths (Atmata, Pakalnė and Sk
 
 ## Main results
 
-- In 118 of 171 clear images from 2017 to 2026, enough water was visible to look for a plume. In 85 of them the river water was clearer than the lagoon, and in 2 it was more turbid. In the other 31 there was no distinct plume.
+- In 116 of 172 images from 2017 to 2026, the conditions were good enough to look for a plume. In 83 of them the river water was clearer than the lagoon, and in 2 it was more turbid. In the other 31 there was no distinct plume.
 - The clear plume typically covers 85 km² (median).
-- It is larger with easterly and south-easterly wind: 122 km² against 61 km² with other winds (Spearman r = −0.38 with the eastward wind, p < 0.001).
+- It is larger with easterly and south-easterly wind: 126 km² against 59 km² with other winds (Spearman r = −0.40 with the eastward wind, p < 0.001).
 - One fixed turbidity threshold for all images, as used for the Rhône, does not work for the Nemunas, because its water is usually clearer than the lagoon. As a check of the method, the same test was run in the sea in front of the Klaipėda Strait, where it works as expected (Figure 6 of the paper).
 - Several ways to correct the images for the atmosphere agreed about equally well with the turbidity station at Juodkrantė (typical error 36 to 49 %). Neither tuning the formula nor machine learning did better across the station's measuring periods.
 
@@ -27,15 +27,16 @@ The code finds the plume from the three northern mouths (Atmata, Pakalnė and Sk
 
 The station measurements were provided for this work and are not published here, and neither are the result files calculated from them. The parts that need them (a, a2, f and g below, and through them c, d and e) can be read but not rerun without the measurements. The main result does not use them.
 
-The 171 image dates were chosen beforehand in Google Earth Engine (clear sky, no ice, March to November). That selection is not part of this code. Its result is the list in `inputs/`.
+The 172 image dates were chosen beforehand for clear sky: March to November in Google Earth Engine, December to February from the public copy on Amazon. In winter, a date also needed a high enough sun and no ice, and only 26 February 2023 passed. That selection is not part of this code. Its result is the list in `inputs/`.
 
 ## The method in short
 
 1. Turn the red light reflected by the water into turbidity (Nechad formula), without land, clouds, haze and ice.
 2. Remove cloud shadows, which look like clear river water.
-3. For each image, take the median turbidity of northern lagoon water more than 15 km from any river mouth as the background.
-4. The plume is the water connected to a river mouth that is clearly clearer (at least 1.37 times) or more turbid (at least 1.30 times) than this background. The two factors come from the data: they mark how far the outer 10 % of ordinary water lies from the median.
-5. Measure its area, centre, direction and reach, and compare them with the average wind of the 24 hours before the image.
+3. Leave out images with a low sun (more than 70° from the zenith, where ESA advises against using this kind of image for analysis), with ice on 1 % or more of the visible northern lagoon, or with too much cloud.
+4. For each image, take the median turbidity of northern lagoon water more than 15 km from any river mouth as the background.
+5. The plume is the water connected to a river mouth that is clearly clearer (at least 1.37 times) or more turbid (at least 1.29 times) than this background. The two factors come from the data: they mark how far the outer 10 % of ordinary water lies from the median.
+6. Measure its area, centre, direction and reach, and compare them with the average wind of the 24 hours before the image.
 
 ## How to run it
 
@@ -92,8 +93,8 @@ For part b, set `EARTH_ENGINE_PROJECT` to the name of your own Earth Engine proj
 
 ## Limits
 
-- The wind result depends on where the northern part of the lagoon is taken to end. With the line at 55.20° N, r is −0.38. About 5 km further north it weakens to −0.19 and is no longer significant. 40 of the 85 plumes reach the line and are cut there.
-- The background zone, this line and the rule for cloudy images were chosen by comparing outlines with the images, after the wind results of an earlier rule were known. With all images included, the result is similar (r = −0.41).
+- The wind result depends on where the northern part of the lagoon is taken to end. With the line at 55.20° N, r is −0.40. About 5 km further north it weakens to −0.20 and is no longer significant. 38 of the 83 plumes reach the line and are cut there.
+- The background zone, this line and the rules for leaving out images were set after the wind results of an earlier rule were known. They were based on the images and on ESA's advice, not on the wind. With the images included that have no distinct plume, the result is similar (r = −0.42).
 - Larger plumes with easterly wind do not mean that the whole plume is pushed downwind. That was not shown.
 - Turbidity values are approximate. They were checked against a single sensor whose exact position is unknown, so satellite values were read in open water about 100 m east of Juodkrantė harbour.
 - River discharge was not included, and clear days have less westerly wind than average.

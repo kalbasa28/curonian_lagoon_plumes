@@ -288,12 +288,14 @@ def metrics_vs_wind():
 
 
 def image_days_vs_all_days():
-    """Are clear image days typical in their wind?"""
+    """Are the days with a usable image typical in their wind?"""
     every_day = pd.read_csv(S.DATA / "wind_all_days.csv").dropna(subset=["dir_from_24h"])
+    scenes = pd.read_csv(S.DATA / "scene_stats.csv")
     image_days = pd.read_csv(S.DATA / "wind_scenes.csv")
+    image_days = image_days[image_days.date.isin(scenes.date[scenes.usable])]
     fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4.2), constrained_layout=True)
     for table, shift, name, colour in ((every_day, -0.2, "all March–November days", "#9c9c9c"),
-                                       (image_days, 0.2, "image days", BLUE)):
+                                       (image_days, 0.2, "usable image days", BLUE)):
         share = pd.Series(wind.sector(table.dir_from_24h)).value_counts(normalize=True).reindex(wind.SECTORS, fill_value=0)
         left.bar(np.arange(8) + shift, share * 100, 0.4, color=colour, label=f"{name} (n={len(table)})")
         right.hist(table.speed_24h, np.arange(14), density=True, alpha=0.6, color=colour, label=name)

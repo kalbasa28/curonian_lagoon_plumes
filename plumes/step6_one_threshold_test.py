@@ -7,7 +7,7 @@ curve rises instead of falling. This is why step 3 compares each scene with its 
 Klaipėda Strait, where turbid lagoon water meets the clear sea, shows that the method itself works as in the Rhône
 study. The strait is used for nothing else.
 
-Needs:  data/maps
+Needs:  data/maps, data/scenes.csv
 Makes:  data/threshold_boxes.csv, data/threshold_summary.csv
 """
 from multiprocessing import Pool
@@ -17,7 +17,7 @@ import pandas as pd
 
 import settings as S
 from plumes import geography as geo
-from plumes.step3_outlines import is_usable
+from plumes.step3_outlines import is_usable, scene_conditions
 
 BOX_KM = np.arange(1, 26)  # half-size of the box
 
@@ -40,10 +40,11 @@ def settled_value(curve, tolerance=0.03, steps=3):
     return np.nan
 
 
-def one_scene(date):
+def one_scene(job):
+    date, conditions = job
     turbidity, rows = geo.load_turbidity(date), []
     for name, source in (("nemunas", geo.nemunas()), ("strait", geo.strait())):
-        if not is_usable(turbidity, source):
+        if not is_usable(turbidity, source, conditions):
             continue
         distance = geo.box_distance_km(source["point"])
         curve = percentile_in_boxes(turbidity, source["water"], distance)
@@ -64,8 +65,9 @@ def summarise(boxes):
 
 
 def run():
+    conditions = scene_conditions()
     with Pool(4) as pool:
-        rows = [r for part in pool.map(one_scene, geo.map_dates()) for r in part]
+        rows = [r for part in pool.map(one_scene, [(d, conditions[d]) for d in geo.map_dates()]) for r in part]
     boxes = pd.DataFrame(rows).round(3)
     boxes.to_csv(S.DATA / "threshold_boxes.csv", index=False)
     summary = summarise(boxes)

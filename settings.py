@@ -33,6 +33,9 @@ MAX_SWIR = 0.025   # brighter in short-wave infrared (B11) = cloud or haze
 MAX_BLUE = 0.08    # brighter in blue (B2) = thick haze or ice
 WATER_SHARE = 0.5  # a pixel is water if Sen2Cor calls it water in at least half of the scenes
 SHORE_PIXELS = 3   # strip removed along the shore (3 pixels = 60 m)
+WINTER = ("12", "01", "02")  # these months are left out when the water mask is made, because ice hides the water
+ICE_BRIGHTNESS = 0.10  # a pixel is ice if Sen2Cor says so, or if it is white: blue, green and infrared above this ...
+ICE_NDSI = 0.4         # ... and green much brighter than B11: (green - B11) / (green + B11) above this
 
 # ---------------------------------------------------------------- step 2: cloud shadows
 CLOUD_HEIGHTS = range(200, 5001, 100)  # m, heights that are tried
@@ -46,10 +49,12 @@ SEED_KM = 3             # a plume must touch water this close to a mouth
 BACKGROUND_KM = 15      # background: at least this far from every mouth, north of BASIN_LAT
 NEAR_KM, MIN_NEAR_VALID = 5, 0.6   # scene is usable if 60 % of the water within 5 km of the mouths is visible
 MIN_BACKGROUND_VALID = 0.5         # ... and half of the background zone
+MAX_SUN_ZENITH = 70     # degrees. With a lower sun, ESA advises against using Sen2Cor's reflectance for analysis
+MAX_ICE_SHARE = 0.01    # a scene is left out if ice covers this share of the clear northern lagoon, or more
 MAX_DOMAIN_SHARE = 0.5             # "plume" over more than half of all water = leaked, not a plume
 
 # ---------------------------------------------------------------- steps 4 and 5: wind
-WIND_POINT = (21.20, 55.45)  # nearest ERA5 cell is used
+WIND_POINT = (21.20, 55.45)  # in the northern lagoon. The ERA5 cell nearest to it is used (55.50 N, 21.25 E)
 WIND_END_HOUR = 10      # UTC, about the time of the satellite pass
 WIND_WINDOWS = (6, 12, 24)  # hours averaged before the pass
 MIN_PLUME_KM2 = 0.5     # smaller ones are not analysed

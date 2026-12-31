@@ -10,10 +10,13 @@ A plume is water that clearly differs from the ordinary water of that day and is
      55.20 N, like its background.
   5. measurements: area, centroid, main direction, elongation, largest distance
 
+Scenes that are left out: the sun was too low, ice on the northern lagoon, or clouds over the mouths or over more than
+half of the background zone.
+
 Two warning flags: `leaked` = the "plume" covers more than half of all water. `low_contrast` = even the water at
 the mouth does not pass the cutoff, so there is no distinct plume.
 
-Needs:  data/maps, data/water_mask.npy
+Needs:  data/maps, data/water_mask.npy, data/scenes.csv
 Makes:  data/plume_metrics.csv, data/scene_stats.csv, data/plume_factors.json, data/plume_outlines.geojson
 """
 import json
@@ -62,6 +65,8 @@ def cutoffs(background, factors):
 def smooth(turbidity):
     """Median filter that keeps no-data pixels empty."""
     empty = ~np.isfinite(turbidity)
+    if empty.all():
+        return turbidity
     filled = np.where(empty, np.nanmedian(turbidity), turbidity)
     result = ndi.median_filter(filled, S.SMOOTH)
     result[empty] = np.nan
@@ -120,20 +125,41 @@ def measure(mask, point, mouths):
 
 
 # ---------------------------------------------------------------- one scene, all scenes
-def scene_background(date):
+def scene_conditions():
+    """{date: sun angle and ice share}, measured in step 1"""
+    table = pd.read_csv(S.DATA / "scenes.csv", dtype={"date": str}).set_index("date")
+    return table[["sun_zenith", "ice_share"]].to_dict("index")
+
+
+def sun_is_high_enough(conditions):
+    return conditions["sun_zenith"] <= S.MAX_SUN_ZENITH
+
+
+def is_free_of_ice(conditions):
+    return conditions["ice_share"] < S.MAX_ICE_SHARE
+
+
+def scene_background(job):
+    date, conditions = job
+    if not (sun_is_high_enough(conditions) and is_free_of_ice(conditions)):
+        return None
     return background_of(geo.load_turbidity(date), geo.nemunas()["background"])
 
 
-def is_usable(turbidity, area):
-    """Is enough of the water near the source visible, and of the background zone if there is one?"""
+def is_usable(turbidity, area, conditions):
+    """Was the sun high enough and is enough water near the source visible? For the lagoon also: is there no ice, and is
+    enough of the background zone visible?"""
+    if not sun_is_high_enough(conditions):
+        return False
     near = area["water"] & (geo.box_distance_km(area["point"]) <= S.NEAR_KM)
     return bool(seen_share(turbidity, near) >= S.MIN_NEAR_VALID and (
-        "background" not in area or seen_share(turbidity, area["background"]) >= S.MIN_BACKGROUND_VALID))
+        "background" not in area or (
+            is_free_of_ice(conditions) and seen_share(turbidity, area["background"]) >= S.MIN_BACKGROUND_VALID)))
 
 
 def measure_scene(job):
     """Returns the scene summary, one row per plume type (clear, turbid), and the outlines."""
-    date, background, factors = job
+    date, background, factors, conditions = job
     background = (background or {}).get("median", np.nan)
     area = geo.nemunas()
     lagoon = area["whole_water"]
@@ -142,7 +168,7 @@ def measure_scene(job):
     day = f"{date[:4]}-{date[4:6]}-{date[6:]}"
     seen = turbidity[lagoon]
     seen = seen[np.isfinite(seen)]
-    usable = is_usable(turbidity, area)
+    usable = is_usable(turbidity, area, conditions)
     at_mouth = smoothed[area["seed"]]
     mouth = np.nanmedian(at_mouth) if np.isfinite(at_mouth).any() else np.nan
     kind_today = "turbid" if mouth >= background else "clear"
@@ -173,12 +199,12 @@ def measure_scene(job):
 
 
 def run():
-    dates = geo.map_dates()
+    dates, conditions = geo.map_dates(), scene_conditions()
     with Pool(4) as pool:
-        backgrounds = dict(zip(dates, pool.map(scene_background, dates)))
+        backgrounds = dict(zip(dates, pool.map(scene_background, [(d, conditions[d]) for d in dates])))
     factors = factors_from([b for b in backgrounds.values() if b])
     with Pool(4) as pool:
-        results = pool.map(measure_scene, [(d, backgrounds[d], factors) for d in dates])
+        results = pool.map(measure_scene, [(d, backgrounds[d], factors, conditions[d]) for d in dates])
     (S.DATA / "plume_factors.json").write_text(json.dumps(factors, indent=1))
     pd.DataFrame([scene for scene, _, _ in results]).round(3).to_csv(S.DATA / "scene_stats.csv", index=False)
     pd.DataFrame([r for _, rows, _ in results for r in rows]).round(3).to_csv(S.DATA / "plume_metrics.csv", index=False)
