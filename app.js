@@ -60,6 +60,7 @@ const load = i => {
   return cache.get(d);
 };
 
+const WHY = {cloud: "too much cloud to outline a plume.", sun: "not measured. The sun was less than 20° above the horizon, too low for reliable turbidity.", ice: "not measured. There was ice on the lagoon."};
 const plumes = o => Object.keys(P.SRC).map(k => o[k]).filter(Boolean);
 const factor = type => type === "clear" ? st.fc : st.ft;
 const isDefault = () => st.fc === P.RULE.clear && st.ft === P.RULE.turbid && st.kind === "auto";
@@ -151,14 +152,14 @@ const name = k => P.SRC[k].label;
 function panel() {
   const s = S[cur], q = scene.p, keys = Object.keys(P.SRC), ps = keys.map(k => q[k]), say = [];
   for (const k of keys) { const n = q[k], nm = P.SRC[k].label, m = P.SRC[k].points.length > 1 ? "mouths" : "mouth";
-    if (!n) say.push(`${nm}: too much cloud to outline a plume.`);
+    if (!n) say.push(`${nm}: ${WHY[s[k].why]}`);
     else if (n.low) say.push(`${nm}: no distinct plume. The water at the ${m} does not differ enough from the northern lagoon.`);
     else if (!n.some) say.push(`${nm}: no plume under this rule.`);
     else if (n.leaked) say.push(`${nm}: ${n.type === "clear" ? "clearer" : "turbid"} water fills over half of the whole visible lagoon, so there is no distinct plume.`);
     else say.push(`${nm}: ${n.type === "clear" ? "clearer" : "more turbid"} water over ${n1(n.area)} km², up to ${n1(n.max)} km from the ${m}.`);
   }
   $("say").textContent = say.join("\n");
-  $("sub").textContent = `${fmt(s.date)}, ${s.time} UTC. ${Math.round(s.valid * 100)}% of the northern lagoon visible${s.median != null ? `, typical turbidity about ${n1(s.median)} FNU` : ""}.`;
+  $("sub").textContent = `${fmt(s.date)}, ${s.time} UTC. ${Math.round(s.valid * 100)}% of the northern lagoon visible${s.median != null && s.nemunas.why !== "sun" ? `, typical turbidity about ${n1(s.median)} FNU` : ""}.`;
   const t = document.createElement("table"), row = (l, f) => { const tr = t.insertRow(); cell(tr, l); for (const p of ps) cell(tr, p ? f(p) : "–"); };
   const hd = t.insertRow(); cell(hd, "", "th"); for (const k of keys) cell(hd, P.SRC[k].label, "th");
   const has = f => p => p.some && p.cx ? f(p) : "–";
@@ -203,11 +204,11 @@ function windPanel(s) {
 
 function calendar() {
   const el = $("year"), w = el.clientWidth, L = 44, R = 12, yrs = [...new Set(S.map(s => s.date.slice(0, 4)))], rh = 26, H = yrs.length * rh + 24;
-  const x = d => L + (days(d.slice(0, 4) + "-03-01", d) + .5) / 275 * (w - L - R), y = d => 14 + yrs.indexOf(d.slice(0, 4)) * rh, NS = "http://www.w3.org/2000/svg";
+  const x = d => L + (days(d.slice(0, 4) + "-02-01", d) + .5) / 304 * (w - L - R), y = d => 14 + yrs.indexOf(d.slice(0, 4)) * rh, NS = "http://www.w3.org/2000/svg";
   el.setAttribute("viewBox", `0 0 ${w} ${H}`); el.style.height = H + "px"; el.replaceChildren();
   const mk = (t, a, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; el.append(e); return e; };
   yrs.forEach((yr, i) => { mk("text", {x: 0, y: 19 + i * rh, "font-size": 13, fill: "var(--soft)"}, yr); mk("line", {x1: L, x2: w - R, y1: 14 + i * rh, y2: 14 + i * rh, stroke: "var(--line)"}); });
-  ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"].forEach((m, i) => mk("text", {x: x(`2018-${String(i + 3).padStart(2, 0)}-01`), y: H - 4, "font-size": 13, fill: "var(--soft)"}, m));
+  ["Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"].forEach((m, i) => mk("text", {x: x(`2018-${String(i + 2).padStart(2, 0)}-01`), y: H - 4, "font-size": 13, fill: "var(--soft)"}, m));
   S.forEach((s, i) => {
     const t = s.nemunas.ok ? s.nemunas.mouth >= s.nemunas.bg ? "turbid" : "clear" : "none", on = i === cur;
     if (on) mk("circle", {cx: x(s.date), cy: y(s.date), r: 11, fill: "none", stroke: "var(--hot)", "stroke-width": 3});
@@ -236,8 +237,8 @@ function goDate(d) {
   if (!S.length || !zones) return; // still starting; start() reads the date from the address
   const i = S.findIndex(s => s.date === d); if (i >= 0) return go(i);
   let b = 0; S.forEach((s, j) => { if (Object.keys(P.SRC).some(k => s[k]?.ok) && Math.abs(days(s.date, d)) < Math.abs(days(S[b].date, d))) b = j; });
-  const g = days(d, S[b].date), m = +d.slice(5, 7), c = PASS.get(d), first = S[0].date, last = S.at(-1).date;
-  const why = d > last ? `The archive ends on ${fmt(last)}.` : d < first ? `The archive starts on ${fmt(first)}.` : m < 3 || m > 11 ? "Winter images (December to February) are not processed because of ice." : c == null ? "No full Sentinel-2 pass over the lagoon that day." : `The satellite passed, but cloud hid too much (${c}% of the tile cloudy).`;
+  const g = days(d, S[b].date), c = PASS.get(d), first = S[0].date, last = S.at(-1).date;
+  const why = c?.why === "sun" ? "The sun was less than 20° above the horizon, too low for reliable turbidity." : c?.why === "ice" ? "There was ice on the lagoon." : c && c.cloud == null ? "The satellite passed, but cloud hid too much." : c && d > last ? `The satellite passed, but cloud hid too much (${c.cloud}% of the tile cloudy).` : d > last ? `The archive ends on ${fmt(last)}.` : d < first ? `The archive starts on ${fmt(first)}.` : c == null ? "No full Sentinel-2 pass over the lagoon that day." : `The satellite passed, but cloud hid too much (${c.cloud}% of the tile cloudy).`;
   go(b, `${fmt(d)}: ${why} Showing the nearest usable image, ${fmt(S[b].date)}, ${plural(Math.abs(g))} ${g > 0 ? "later" : "earlier"}.`);
 }
 
@@ -287,12 +288,12 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (/^\
 
 $("ramp").style.background = `linear-gradient(90deg,${RAMP.map(c => `rgb(${c})`).join(",")})`;
 $("ticks").innerHTML = [2, 5, 10, 20, 40].map(v => `<span style="left:${pos(v) * 100}%">${v}</span>`).join("");
-$("key").innerHTML = `<span><i style="background:var(--clear)"></i>Clearer plume</span><span><i style="background:var(--turbid)"></i>Turbid plume</span><span><i style="width:6px;height:6px;background:var(--soft);vertical-align:1px"></i>No distinct plume</span><span><i style="border:2px solid var(--soft)"></i>Too much cloud</span>`;
+$("key").innerHTML = `<span><i style="background:var(--clear)"></i>Clearer plume</span><span><i style="background:var(--turbid)"></i>Turbid plume</span><span><i style="width:6px;height:6px;background:var(--soft);vertical-align:1px"></i>No distinct plume</span><span><i style="border:2px solid var(--soft)"></i>Not measured: cloud, low sun or ice</span>`;
 
 async function start() {
   try {
     const [g, a, b, z] = await Promise.all([get("data/grid.json").then(r => r.json()), get("data/scenes.json").then(r => r.json()), get("data/passes.json").then(r => r.json()), get("data/zones.png").then(r => r.blob())]);
-    P.setup(g); Object.assign(st, {fc: P.RULE.clear, ft: P.RULE.turbid}); sync(); S = a; zones = await bytes(z); for (const p of b) PASS.set(p.date, p.cloud);
+    P.setup(g); Object.assign(st, {fc: P.RULE.clear, ft: P.RULE.turbid}); sync(); S = a; zones = await bytes(z); for (const p of b) PASS.set(p.date, p);
     const t = new Date(); $("day").max = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, 0)}-${String(t.getDate()).padStart(2, 0)}`;
     const h = location.hash.slice(1); goDate(/^\d{4}-\d\d-\d\d$/.test(h) ? h : S.findLast(s => s.nemunas.ok && !s.nemunas.low && s.nemunas.area >= .5).date); // opens on the latest distinct plume
   } catch (e) { $("load").textContent = "Could not load the scene list. Reload the page."; }

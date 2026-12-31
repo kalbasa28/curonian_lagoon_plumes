@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Nemunas River plume viewer</title>
-<meta name="description" content="Satellite maps of the Nemunas River plume in the Curonian Lagoon on 171 dates, 2017–2026, with turbidity, plume size and wind.">
+<meta name="description" content="Satellite maps of the Nemunas River plume in the Curonian Lagoon on 172 dates, 2017–2026, with turbidity, plume size and wind.">
 <meta property="og:title" content="Nemunas River plume viewer">
-<meta property="og:description" content="Satellite maps of the Nemunas River plume in the Curonian Lagoon on 171 dates, 2017–2026, with turbidity, plume size and wind.">
+<meta property="og:description" content="Satellite maps of the Nemunas River plume in the Curonian Lagoon on 172 dates, 2017–2026, with turbidity, plume size and wind.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -56,7 +56,7 @@ footer{padding:18px 20px 32px;border-top:1px solid var(--line)}
 <header><h1>Nemunas River plume in the Curonian Lagoon</h1>
 <div class="row"><button id="prev" aria-label="Previous scene">‹ Earlier</button><input type="date" id="day" aria-label="Date" min="2017-03-01"><button id="next" aria-label="Next scene">Later ›</button></div>
 <div class="seg" id="view" role="group" aria-label="Map view"><button data-v="both">Both</button><button data-v="colour">Colour</button><button data-v="turb">Turbidity</button></div></header>
-<p id="intro">The Nemunas is the main river entering the Curonian Lagoon. Its water usually looks clearer than the lagoon, and sometimes more turbid. Pick a date to see how far it spread: the pink line is the edge of the river plume. There are 171 clear satellite images from 2017 to 2026. On 118 of them the river mouths and the lagoon are clear enough of cloud to outline a plume: 85 show a distinct clearer plume and 2 a turbid one.</p>
+<p id="intro">The Nemunas is the main river entering the Curonian Lagoon. Its water usually looks clearer than the lagoon, and sometimes more turbid. Pick a date to see how far it spread: the pink line is the edge of the river plume. There are 172 clear satellite images from 2017 to 2026. On 116 of them the river plume can be measured: 83 show a distinct clearer plume and 2 a turbid one.</p>
 <div id="note" role="status"></div>
 <main><div id="maps">
 <div class="map" id="mc"><b>Satellite colour</b><canvas></canvas></div>
@@ -78,11 +78,12 @@ footer{padding:18px 20px 32px;border-top:1px solid var(--line)}
 <footer><h2>All dates: pick a dot</h2><div class="key" id="key"></div><svg id="year" role="img" aria-label="Calendar of all scenes by year"></svg>
 <details class="about"><summary>How to read this</summary>
 <p><b>Turbidity</b> is cloudiness of the water, in FNU. It is calculated from the brightness of the red band in Sentinel-2 images (Nechad formula, Sen2Cor correction). Treat the numbers as rough: differences within one image are more reliable than differences between dates.</p>
-<p><b>The plume</b> is water connected to one of the three northern river mouths (Atmata, Pakalnė, Skirvytė) that clearly differs from the background. The background is the typical turbidity of the northern lagoon, north of 55.20° N and more than 15 km from every river mouth. A clear plume has at most the background divided by 1.37, and a turbid plume at least 1.30 times the background. The limits come from the data: on a typical date, about 10% of the background water is that clear and about 10% that turbid.</p>
-<p><b>The map</b> shows the northern lagoon, down to 55.20° N. This is the boundary between the clearer northern part and the more turbid southern part. The plume is measured only here, because the limits come from northern water. Of the 85 clear plumes, 40 are cut at this edge.</p>
+<p><b>The plume</b> is water connected to one of the three northern river mouths (Atmata, Pakalnė, Skirvytė) that clearly differs from the background. The background is the typical turbidity of the northern lagoon, north of 55.20° N and more than 15 km from every river mouth. A clear plume has at most the background divided by 1.37, and a turbid plume at least 1.29 times the background. The limits come from the data: on a typical date, about 10% of the background water is that clear and about 10% that turbid.</p>
+<p><b>The map</b> shows the northern lagoon, down to 55.20° N. This is the boundary between the clearer northern part and the more turbid southern part. The plume is measured only here, because the limits come from northern water. Of the 83 clear plumes, 38 are cut at this edge.</p>
 <p><b>No distinct plume</b> means the water at the mouths does not itself pass the limit. Nothing is outlined on those 31 dates, because scattered patches that pass it may not be river water.</p>
 <p><b>Areas and distances</b> come from the full-resolution (20 m) maps. If you change the plume rule, they are recalculated here on a 40 m grid, which on a few dates changes the area a lot. Distance is measured from the nearest of the three mouths, whose positions were read from the images. Outlines under 0.5 km² are not counted as plumes.</p>
 <p><b>Clouds</b> and their shadows are removed. Shadows of very thin or off-map clouds can remain, and haze and algal blooms can look like a plume, so compare with the colour image. A date is used only if at least 60% of the water within 5 km of the mouths and half of the background water is visible.</p>
+<p><b>Low sun and ice</b> also rule a date out. Turbidity is not reliable when the sun is less than 20° above the horizon, which includes every image from December and January. Ice looks like bright, turbid water, so a date is left out if ice covers at least 1% of the visible northern lagoon. This leaves out six November dates and 22 March 2026. Their images are still shown.</p>
 <p><b>The images</b> are joined from tiles at 21.0° E. A small step can remain at a join. The page says so when more than 5% is left inside the lagoon.</p>
 <p><b>Wind</b> is from the ERA5 reanalysis at one grid cell near the river mouths (55.50° N, 21.25° E), for the 48 hours before 10:00 UTC, about when the satellite passes. Arrows point where the wind blows to.</p>
 <p><b>Sources:</b> contains modified Copernicus Sentinel data 2017–2026 and modified Copernicus Climate Change Service information (ERA5). Neither the European Commission nor ECMWF is responsible for any use of it.</p></details></footer>
