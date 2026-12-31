@@ -17,7 +17,7 @@ const T0 = 1, T1 = 60, pos = f => Math.min(1, Math.max(0, Math.log(f / T0) / Mat
 const ramp = p => { const i = Math.min(RAMP.length - 2, Math.floor(p * (RAMP.length - 1))), k = p * (RAMP.length - 1) - i; return RAMP[i].map((v, j) => Math.round(v + (RAMP[i + 1][j] - v) * k)); };
 
 let S = [], PASS = new Map(), zones, cur = -1, scene, view = {k: 0, x: 0, y: 0}, hover = null, token = 0;
-const st = {date: "2018-04-08", fc: 1.37, ft: 1.3, kind: "auto", ghost: false, view: innerWidth < 700 ? "turb" : "both"};
+const st = {fc: 1.37, ft: 1.3, kind: "auto", ghost: false, view: innerWidth < 700 ? "turb" : "both"};
 
 const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u + " " + r.status); return r; };
 const file = async u => (await get("data/" + u)).blob();
@@ -68,7 +68,7 @@ function infer(t, s, full) { // the plumes of one scene under the current rule
   for (const k in P.SRC) {
     const e = s[k]; if (!e?.ok || e.bg == null) continue;
     const type = st.kind === "auto" ? (e.mouth >= e.bg ? "turbid" : "clear") : st.kind;
-    const thr = P.threshold(e.bg, factor(type), type), r = P.mask(t, zones, k, thr, type);
+    const thr = P.threshold(e.bg, factor(type), type), r = P.mask(t, zones, k, thr, type, s.rest);
     const m = P.metrics(r, k), path = new Path2D(), ed = P.edges(P.clean(r.m));
     for (let i = 0; i < ed.length; i += 4) { path.moveTo(ed[i], ed[i + 1]); path.lineTo(ed[i + 2], ed[i + 3]); }
     out[k] = {type, thr, path, ...m, low: type === "clear" ? e.mouth > thr : e.mouth < thr};
@@ -119,13 +119,7 @@ function render() {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const halo = (t, X, Y, size = 13, al = "left") => { x.font = `600 ${size}px "Instrument Sans",system-ui,sans-serif`; x.textAlign = al; x.lineJoin = "round"; x.lineWidth = 4; x.strokeStyle = bg; x.strokeText(t, X, Y); x.fillStyle = ink; x.fillText(t, X, Y); };
     const dot = (p, r, f) => { x.beginPath(); x.arc(p[0], p[1], r, 0, 7); x.fillStyle = f; x.fill(); x.lineWidth = 2; x.strokeStyle = "#fff"; x.stroke(); };
-    { // basin line: plumes are measured only north of it
-      const r = P.LINE.row, w = Math.floor(r) * P.W; let c0 = -1, c1 = 0; for (let c = 0; c < P.W; c++) if (zones[w + c] & 1) { if (c0 < 0) c0 = c; c1 = c + 1; }
-      const p = L([c0, r]), e = L([c1, r]); x.setLineDash([6, 5]);
-      for (const [col, lw] of [["rgba(0,0,0,.6)", 3.5], ["#fff", 1.8]]) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(...p); x.lineTo(...e); x.stroke(); }
-      x.setLineDash([]); halo(P.LINE.label, p[0] - 8, p[1] + 4, 12, "right"); x.textAlign = "left";
-    }
-    for (const [n, X, Y] of [...Object.values(P.SRC).flatMap(s => s.points), ...P.MARKS]) { const p = L(P.px(X, Y)); dot(p, 4.5, "#111"); x.font = '600 13px "Instrument Sans",system-ui,sans-serif'; halo(n, Math.min(p[0] + 9, b.width - x.measureText(n).width - 4), p[1] + 5); }
+    for (const [n, X, Y] of Object.values(P.SRC).flatMap(s => s.points)) { const p = L(P.px(X, Y)); dot(p, 4.5, "#111"); x.font = '600 13px "Instrument Sans",system-ui,sans-serif'; halo(n, Math.min(p[0] + 9, b.width - x.measureText(n).width - 4), p[1] + 5); }
     for (const p of plumes(scene.p)) if (p.some && p.cx) { // mouth -> centre arrow
       const a = L(p.ref), z = L([p.cx, p.cy]), an = Math.atan2(z[1] - a[1], z[0] - a[0]);
       for (const [col, lw] of [["#fff", 5], ["#111", 2.5]]) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(...a); x.lineTo(...z); x.stroke(); }
@@ -158,11 +152,11 @@ function panel() {
   for (const k of keys) { const n = q[k], nm = P.SRC[k].label, m = P.SRC[k].points.length > 1 ? "mouths" : "mouth";
     if (!n) say.push(`${nm}: too much cloud to outline a plume.`);
     else if (!n.some) say.push(`${nm}: no plume under this rule.`);
-    else if (n.leaked) say.push(`${nm}: ${n.type === "clear" ? "clearer" : "turbid"} water fills over half the visible lagoon, so there is no distinct plume.`);
+    else if (n.leaked) say.push(`${nm}: ${n.type === "clear" ? "clearer" : "turbid"} water fills over half of the whole visible lagoon, so there is no distinct plume.`);
     else say.push(`${nm}: ${n.type === "clear" ? "clearer" : "more turbid"} water over ${n1(n.area)} km², up to ${n1(n.max)} km from the ${m}${n.low ? " (low contrast)" : ""}.`);
   }
   $("say").textContent = say.join("\n");
-  $("sub").textContent = `${fmt(s.date)}, ${s.time} UTC. ${Math.round(s.valid * 100)}% of the lagoon visible${s.median != null ? `, typical turbidity about ${n1(s.median)} FNU` : ""}.`;
+  $("sub").textContent = `${fmt(s.date)}, ${s.time} UTC. ${Math.round(s.valid * 100)}% of the northern lagoon visible${s.median != null ? `, typical turbidity about ${n1(s.median)} FNU` : ""}.`;
   const t = document.createElement("table"), row = (l, f) => { const tr = t.insertRow(); cell(tr, l); for (const p of ps) cell(tr, p ? f(p) : "–"); };
   const hd = t.insertRow(); cell(hd, "", "th"); for (const k of keys) cell(hd, P.SRC[k].label, "th");
   const has = f => p => p.some && p.cx ? f(p) : "–";
@@ -176,7 +170,7 @@ function panel() {
   row("Background", p => ""); keys.forEach((k, i) => t.rows[t.rows.length - 1].cells[i + 1].textContent = q[k] ? s[k].bg.toFixed(1) + " FNU" : "–");
   $("met").replaceChildren(t);
   const w = []; const def = isDefault();
-  if (def && s.clip && q.nemunas?.some) w.push("The outline is cut at the dashed line (55.20° N). Similar water continues south of it, but isn’t counted.");
+  if (def && s.clip && q.nemunas?.some) w.push("The outline is cut at 55.20° N, the southern edge of the map. Similar water continues south of it, but isn’t counted.");
   if (s.seam) w.push("The image is joined from tiles, and a step in turbidity is left at a join inside the lagoon on this date.");
   const low = keys.filter(k => q[k]?.some && q[k].low).map(name);
   if (low.length) w.push(`Low contrast at the ${low.join(" and ")} mouth${low.length > 1 || low[0] === "Nemunas" ? "s" : ""}: the water there does not itself pass the limit, so the outline is uncertain${def ? " and is left out of the main results" : ""}.`);
@@ -299,7 +293,7 @@ async function start() {
     const [g, a, b, z] = await Promise.all([get("data/grid.json").then(r => r.json()), get("data/scenes.json").then(r => r.json()), get("data/passes.json").then(r => r.json()), get("data/zones.png").then(r => r.blob())]);
     P.setup(g); Object.assign(st, {fc: P.RULE.clear, ft: P.RULE.turbid}); sync(); S = a; zones = await bytes(z); for (const p of b) PASS.set(p.date, p.cloud);
     const t = new Date(); $("day").max = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, 0)}-${String(t.getDate()).padStart(2, 0)}`;
-    const h = location.hash.slice(1); goDate(/^\d{4}-\d\d-\d\d$/.test(h) ? h : st.date);
+    const h = location.hash.slice(1); goDate(/^\d{4}-\d\d-\d\d$/.test(h) ? h : S.findLast(s => s.nemunas.ok && !s.nemunas.low && s.nemunas.area >= .5).date); // opens on the latest distinct plume
   } catch (e) { $("load").textContent = "Could not load the scene list. Reload the page."; }
 }
 start();

@@ -1,6 +1,6 @@
 # Nemunas River plume viewer
 
-An interactive map of the Nemunas River plume in the Curonian Lagoon (Lithuania), on 171 clear Sentinel-2 dates from 2017 to 2026. Pick a date to see:
+An interactive map of the Nemunas River plume in the northern Curonian Lagoon (Lithuania), on 171 clear Sentinel-2 dates from 2017 to 2026. Pick a date to see:
 
 - the satellite colour image next to turbidity estimated from it
 - the outline of the river plume, with its area, reach and direction
@@ -34,7 +34,7 @@ The site is plain files with no build step, database or outside services. Copy t
 | `data/grid.json`, `data/zones.png` | map grid, river mouths, and land and lagoon masks |
 | `data/passes.json` | cloud cover of every satellite pass |
 
-In the turbidity images, 0 means no data, codes 1–200 are 0.1–20 FNU in steps of 0.1, and codes 201–255 are 20–150 FNU in logarithmic steps. To save space, close values were merged outside the northern lagoon, so they are within about 2% of the original in the southern lagoon and 6% at sea. Areas and distances in `scenes.json` were measured on the original 20 m maps.
+In the turbidity images, 0 means no data, codes 1–200 are 0.1–20 FNU in steps of 0.1, and codes 201–255 are 20–150 FNU in logarithmic steps. To save space, close values were merged at sea, so they are within about 6% of the original there; the lagoon is unchanged. Areas and distances in `scenes.json` were measured on the original 20 m maps.
 
 ## Sources
 

@@ -4,8 +4,8 @@ const Plume = (() => {
   let W, H, N, CELL, X0, Y0, SRC;
   // byte -> FNU: 1-200 are 0.1-20.0 FNU in the maps' own 0.1 steps, 201-255 are 20-150 FNU in log steps
   const FNU = Float64Array.from({length: 256}, (_, b) => !b ? NaN : b <= 200 ? b / 10 : 20 * 7.5 ** ((b - 200) / 55));
-  // zones.png bits: 1 lagoon, 32 lagoon north of 55.20 N, 4 discs around the river mouths, 16 land, 64 outside the map
-  function setup(g) { ({W, H, CELL, X0, Y0, SRC} = g); api.RULE = g.RULE; api.MARKS = g.MARKS || []; api.LINE = g.LINE; N = W * H; Object.assign(api, {W, H, N, CELL, X0, Y0, SRC}); }
+  // zones.png bits: 1 lagoon, 32 lagoon north of 55.20 N, 4 discs around the river mouths, 16 land
+  function setup(g) { ({W, H, CELL, X0, Y0, SRC} = g); api.RULE = g.RULE; N = W * H; Object.assign(api, {W, H, N, CELL, X0, Y0, SRC}); }
   const px = (x, y) => [(x - X0) / CELL, (Y0 - y) / CELL];
 
   // threshold in FNU, given the background, the factor and the plume type
@@ -14,13 +14,13 @@ const Plume = (() => {
   }
 
   // connected water beyond the threshold that touches the source disc
-  function mask(t, zones, source, thr, type) {
+  function mask(t, zones, source, thr, type, rest) {
     const s = SRC[source], ok = new Uint8Array(256), out = new Uint8Array(N), stack = new Int32Array(N);
     for (let b = 1; b < 256; b++) ok[b] = type === "clear" ? FNU[b] <= thr : FNU[b] >= thr;
     const hot = i => ok[t[i]] && (zones[i] & s.domain);
-    let n = 0, dom = 0;
+    let n = 0, dom = rest; // the leak share is against the whole lagoon: rest = visible cells south of the map
     for (let i = 0; i < N; i++) {
-      if (t[i] && (zones[i] & s.full)) dom++; // the leak share is against the source's whole basin
+      if (t[i] && (zones[i] & s.full)) dom++;
       if ((zones[i] & s.seed) && hot(i)) { out[i] = 1; stack[n++] = i; }
     }
     while (n) {
